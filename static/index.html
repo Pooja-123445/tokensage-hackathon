@@ -58,6 +58,10 @@
   canvas { max-height: 220px; }
   #recent-list { font-size: 12px; max-height: 200px; overflow-y: auto; margin-top: 10px; }
   #recent-list .row { display: flex; justify-content: space-between; padding: 5px 0; border-bottom: 1px solid #f0f0f4; }
+  #recent-search { width: 100%; margin-top: 12px; padding: 9px 10px; border: 1px solid #ddd; border-radius: 8px; font-size: 12px; }
+  #recent-search:focus-visible { outline: 3px solid #b6e4df; outline-offset: 2px; }
+  #recent-list > p { color: var(--muted); }
+  .sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0,0,0,0); white-space: nowrap; border: 0; }
 </style>
 </head>
 <body>
@@ -89,12 +93,15 @@
       <div class="stat"><div class="num" id="stat-cost">$0.00</div><div class="label">Estimated cost</div></div>
     </div>
     <canvas id="split-chart"></canvas>
+    <label class="sr-only" for="recent-search">Filter recent queries</label>
+    <input id="recent-search" type="search" placeholder="Filter recent queries…" autocomplete="off" />
     <div id="recent-list"></div>
   </div>
 </div>
 
 <script>
 let chart;
+let recentDecisions = [];
 
 function badge(route) {
   const isLocal = route.startsWith("local");
@@ -190,13 +197,38 @@ async function loadStats() {
     });
   }
 
-  const list = document.getElementById("recent-list");
-  list.innerHTML = s.recent.map(r => `
-    <div class="row">
-      <span>${r.query.length > 38 ? r.query.slice(0, 38) + '…' : r.query}</span>
-      <span>${badge(r.route)}</span>
-    </div>`).join("");
+  recentDecisions = s.recent;
+  renderRecentDecisions();
 }
+
+function renderRecentDecisions() {
+  const list = document.getElementById("recent-list");
+  const search = document.getElementById("recent-search").value.trim().toLowerCase();
+  const filtered = recentDecisions.filter(row => row.query.toLowerCase().includes(search));
+  list.replaceChildren();
+
+  if (filtered.length === 0) {
+    const empty = document.createElement("p");
+    empty.textContent = search ? "No recent queries match that filter." : "No queries yet.";
+    list.appendChild(empty);
+    return;
+  }
+
+  for (const decision of filtered) {
+    const row = document.createElement("div");
+    row.className = "row";
+    const query = document.createElement("span");
+    query.textContent = decision.query.length > 38 ? decision.query.slice(0, 38) + "…" : decision.query;
+    const route = document.createElement("span");
+    const local = decision.route.startsWith("local");
+    route.className = `badge ${local ? "local" : "cloud"}`;
+    route.textContent = local ? "LOCAL · NPU" : "CLOUD";
+    row.append(query, route);
+    list.appendChild(row);
+  }
+}
+
+document.getElementById("recent-search").addEventListener("input", renderRecentDecisions);
 
 loadStats();
 setInterval(loadStats, 4000);

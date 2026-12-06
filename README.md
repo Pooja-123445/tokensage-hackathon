@@ -133,3 +133,7 @@ devices via the ONNX Runtime Vitis AI Execution Provider. The hosted/demo
 version in this repo uses a lightweight simulated local model so the app
 runs anywhere with zero model downloads; see "Using real AMD Ryzen AI NPU
 inference" above for the production swap-in.
+
+## Recent-query filtering
+
+The dashboard's recent-decision list can be filtered by text. Entries are rendered with DOM text nodes, so query contents are treated as text rather than HTML.
